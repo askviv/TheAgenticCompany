@@ -1,6 +1,8 @@
 import importlib.util
 import json
 from pathlib import Path
+import shlex
+import sys
 from unittest.mock import patch
 
 import pytest
@@ -28,6 +30,33 @@ def test_scales_from_original_baseline_on_each_rate_change(tmp_path):
         assert json.loads(path.read_text())['services']['frontend']['environment']['PROXY_READ_TIMEOUT'] == 1440
         assert erp.sync(directory, 3)
         assert json.loads(path.read_text())['services']['frontend']['environment']['PROXY_READ_TIMEOUT'] == 360
+
+
+def test_company_boot_prepares_timeout_when_frontend_is_restarting(tmp_path, monkeypatch):
+    directory, path = prepared_config(tmp_path)
+    unit = PATH.with_name('agentic-company-compose.service').read_text()
+    boot_command = next(line.split('=', 1)[1] for line in unit.splitlines()
+                        if line.startswith('ExecStartPre=') and PATH.name in line)
+    _, _, *arguments = shlex.split(boot_command)
+    arguments = [
+        str(directory) if arg == '${COMPOSE_CONFIG_DIR}' else arg for arg in arguments
+    ]
+    monkeypatch.setattr(sys, 'argv', [str(PATH), *arguments, '--rate', '12'])
+
+    def check_output(command, **_):
+        if command[:2] == ['docker', 'ps']:
+            return 'restarting-frontend\n'
+        raise erp.subprocess.CalledProcessError(1, command)
+
+    with patch.object(erp.subprocess, 'check_output', side_effect=check_output), \
+         patch.object(erp.subprocess, 'run') as run:
+        erp.main()
+
+    assert json.loads(path.read_text())['services']['frontend']['environment']['PROXY_READ_TIMEOUT'] == 1440
+    run.assert_called_once_with(
+        ['docker', 'compose', '-f', str(path), '--profile', '*', 'config', '--quiet'],
+        check=True, capture_output=True, text=True,
+    )
 
 
 def test_updates_running_nginx_and_reloads(tmp_path):
@@ -72,7 +101,6 @@ def test_restores_running_config_if_nginx_validation_fails(tmp_path):
 
 def test_clock_rate_change_triggers_proxy_synchronization(tmp_path, monkeypatch):
     import contextlib
-    import sys
     import types
     from unittest.mock import Mock
 
