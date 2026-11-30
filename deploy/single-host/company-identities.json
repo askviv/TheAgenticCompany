@@ -443,6 +443,7 @@
       },
       "erpRoles": [
         "Employee",
+        "Accounts User",
         "Accounts Manager"
       ],
       "frappeAppRoles": {
@@ -835,6 +836,7 @@
       },
       "erpRoles": [
         "Employee",
+        "Accounts User",
         "Accounts Manager"
       ],
       "frappeAppRoles": {

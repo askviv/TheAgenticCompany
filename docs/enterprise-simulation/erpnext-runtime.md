@@ -26,6 +26,9 @@ ERPNext System Users and Employee records for all 17 roster entries. Every
 employee receives the standard Employee role. The existing coordinator
 principals also receive one matching domain role: requester/Purchase User,
 warehouse/Stock User, logistics/Delivery User, and manager/Accounts Manager.
+Finance managers also receive Accounts User: ERPNext grants Sales Order read
+access through that operational finance role, while Accounts Manager alone does
+not grant it. Neither role grants System Manager access.
 The Employee DocType requires date of birth and joining date; the fictional
 fixture uses 1990-01-01 and 2026-01-01 rather than inventing personal dates.
 The Employee DocType is part of the pinned ERPNext v16 app, so HRMS is not
