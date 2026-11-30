@@ -104,7 +104,7 @@ class FakeDB:
     def __init__(self):
         self.users = {}
         self.employees = {}
-        self.roles = {"Employee", "Purchase User", "Stock User", "Delivery User", "Accounts Manager"}
+        self.roles = {"Employee", "Purchase User", "Stock User", "Delivery User", "Accounts User", "Accounts Manager"}
 
     def exists(self, doctype, name):
         if doctype == "Role":
@@ -180,7 +180,10 @@ def test_canonical_employee_seed_creates_linked_users_and_profiles_without_admin
         "Employee", "Delivery User"
     }
     assert {row.role for row in db.users["liming@example.com"].roles} == {
-        "Employee", "Accounts Manager"
+        "Employee", "Accounts User", "Accounts Manager"
+    }
+    assert {row.role for row in db.users["davidwong@example.com"].roles} == {
+        "Employee", "Accounts User", "Accounts Manager"
     }
 
     original_passwords = {email: user.new_password for email, user in db.users.items()}
